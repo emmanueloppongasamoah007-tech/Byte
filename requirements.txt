@@ -1,0 +1,24 @@
+# Python dependencies for Byte cybersecurity tools
+
+# Network and web requests
+requests>=2.28.0
+urllib3>=1.26.0
+
+# No additional dependencies required for basic scripts
+# All scripts use Python standard library modules:
+# - socket (port scanning, subdomain enumeration)
+# - argparse (command-line interface)
+# - re (regular expressions for pattern matching)
+# - hashlib (checksum calculations)
+# - tarfile (backup compression)
+# - concurrent.futures (threading for subdomain enumeration)
+
+# Optional: For enhanced functionality
+# Install these if you want additional features:
+
+# For advanced web testing (optional)
+# beautifulsoup4>=4.11.0
+# lxml>=4.9.0
+
+# For reporting (optional)
+# jinja2>=3.1.0
