@@ -90,10 +90,14 @@ def cleanup_old_backups(backup_dir, keep_count=5):
     if not os.path.exists(backup_dir):
         return
     
-    # Get all backup files
+    # Get all backup files (support all compression formats)
     backup_files = []
     for file in os.listdir(backup_dir):
-        if file.startswith('security_backup_') and file.endswith('.tar.gz'):
+        if file.startswith('security_backup_') and (
+            file.endswith('.tar.gz') or 
+            file.endswith('.tar.bz2') or 
+            file.endswith('.tar.xz')
+        ):
             filepath = os.path.join(backup_dir, file)
             backup_files.append((filepath, os.path.getmtime(filepath)))
     

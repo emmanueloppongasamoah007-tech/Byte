@@ -1,9 +1,8 @@
+#!/bin/bash
 # Secure Firewall Rules (iptables)
 # 
 # This script sets up a secure firewall using iptables
 # Customize these rules based on your specific requirements
-
-#!/bin/bash
 
 # ============================================================================
 # Initial Setup
@@ -30,23 +29,12 @@ iptables -A INPUT -i lo -j ACCEPT
 iptables -A OUTPUT -o lo -j ACCEPT
 
 # ============================================================================
-# Allow Established and Related Connections
-# ============================================================================
-
-iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-
-# ============================================================================
-# Drop Invalid Packets
-# ============================================================================
-
-iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
-
-# ============================================================================
 # Protection Against Common Attacks
 # ============================================================================
 
-# Protection against SYN flood attacks
+# Protection against SYN flood attacks (apply before connection tracking)
 iptables -A INPUT -p tcp --syn -m limit --limit 1/s --limit-burst 3 -j ACCEPT
+iptables -A INPUT -p tcp --syn -j DROP
 
 # Protection against port scanning
 iptables -A INPUT -p tcp --tcp-flags ALL NONE -j DROP
@@ -60,8 +48,11 @@ iptables -A INPUT -f -j DROP
 # Drop XMAS packets
 iptables -A INPUT -p tcp --tcp-flags ALL FIN,PSH,URG -j DROP
 
-# Drop NULL packets
-iptables -A INPUT -p tcp --tcp-flags ALL NONE -j DROP
+# ============================================================================
+# Allow Established and Related Connections
+# ============================================================================
+
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 
 # ============================================================================
 # ICMP (Ping) - Rate Limited
@@ -86,6 +77,13 @@ iptables -A INPUT -p tcp -s 192.168.1.0/24 --dport 22 -m conntrack --ctstate NEW
 # ============================================================================
 # HTTP and HTTPS
 # ============================================================================
+
+# Rate limiting for HTTP/HTTPS (DDoS Protection)
+iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW -m recent --set
+iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW -m recent --update --seconds 10 --hitcount 20 -j DROP
+
+iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -m recent --set
+iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -m recent --update --seconds 10 --hitcount 20 -j DROP
 
 # Allow HTTP
 iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
@@ -122,17 +120,6 @@ iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW,ESTABLISHED -j A
 
 # PostgreSQL
 # iptables -A INPUT -p tcp -s 192.168.1.0/24 --dport 5432 -j ACCEPT
-
-# ============================================================================
-# Rate Limiting for HTTP/HTTPS (DDoS Protection)
-# ============================================================================
-
-# Limit new connections per IP
-iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW -m recent --set
-iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW -m recent --update --seconds 10 --hitcount 20 -j DROP
-
-iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -m recent --set
-iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW -m recent --update --seconds 10 --hitcount 20 -j DROP
 
 # ============================================================================
 # Logging (Optional but Recommended)
